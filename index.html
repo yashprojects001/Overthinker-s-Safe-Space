@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Unloop – Stop Overthinking</title>
+<style>
+    body {
+        margin: 0;
+        font-family: "Segoe UI", sans-serif;
+        background: linear-gradient(120deg, #dbeafe, #f0fdf4);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .container {
+        background: white;
+        width: 95%;
+        max-width: 900px;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 10px;
+    }
+
+    p {
+        text-align: center;
+        color: #555;
+    }
+
+    textarea {
+        width: 100%;
+        height: 120px;
+        padding: 15px;
+        border-radius: 12px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+        resize: none;
+        outline: none;
+        margin-top: 15px;
+    }
+
+    button {
+        padding: 12px;
+        border: none;
+        border-radius: 12px;
+        background: #2563eb;
+        color: white;
+        font-size: 15px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #1e40af;
+    }
+
+    .row {
+        display: flex;
+        gap: 20px;
+        margin-top: 25px;
+        flex-wrap: wrap;
+    }
+
+    .panel {
+        flex: 1;
+        min-width: 280px;
+    }
+
+    .box {
+        background: #f8fafc;
+        border-left: 6px solid #2563eb;
+        padding: 12px;
+        border-radius: 10px;
+        margin-bottom: 12px;
+    }
+
+    .meter {
+        height: 12px;
+        background: #e5e7eb;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 10px 0 20px;
+    }
+
+    .meter-fill {
+        height: 100%;
+        width: 0%;
+        background: #ef4444;
+        transition: width 1s ease;
+    }
+
+    .history {
+        max-height: 380px;
+        overflow-y: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 10px;
+    }
+
+    .history-item {
+        background: #f1f5f9;
+        padding: 10px;
+        border-radius: 10px;
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+
+    .time {
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 4px;
+    }
+
+    .breathe {
+        text-align: center;
+        font-size: 13px;
+        color: #16a34a;
+        margin-top: 10px;
+        animation: breathe 4s infinite;
+    }
+
+    @keyframes breathe {
+        0% {opacity: 0.3;}
+        50% {opacity: 1;}
+        100% {opacity: 0.3;}
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🧠 Unloop</h1>
+    <p>Dump the thought. Untangle it calmly.</p>
+
+    <textarea id="thought" placeholder="Type what’s looping in your head..."></textarea>
+    <button onclick="analyze()">Unpack & Save</button>
+
+    <div class="row">
+        <!-- Analysis Panel -->
+        <div class="panel">
+            <div class="meter">
+                <div class="meter-fill" id="meterFill"></div>
+            </div>
+
+            <div class="box"><strong>🧠 Facts</strong><br><span id="facts"></span></div>
+            <div class="box"><strong>🤯 Assumptions</strong><br><span id="assumptions"></span></div>
+            <div class="box"><strong>😨 Worst-Case Fear</strong><br><span id="worst"></span></div>
+            <div class="box"><strong>🌱 Most Likely Reality</strong><br><span id="reality"></span></div>
+
+            <div class="breathe">Breathe in… breathe out…</div>
+        </div>
+
+        <!-- History Panel -->
+        <div class="panel">
+            <h3>🗂 Thought History</h3>
+            <div class="history" id="history"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let thoughts = JSON.parse(localStorage.getItem("unloop_thoughts")) || [];
+
+function analyze() {
+    const text = document.getElementById("thought").value.trim();
+    if (text === "") return;
+
+    let assumptions = [];
+    let worst = [];
+    let facts = [];
+    let score = 0;
+
+    const lower = text.toLowerCase();
+
+    if (lower.includes("what if") || lower.includes("i think")) {
+        assumptions.push("Predicting outcomes without evidence.");
+        score += 30;
+    }
+
+    if (lower.includes("always") || lower.includes("never")) {
+        assumptions.push("Using absolute language.");
+        score += 20;
+    }
+
+    if (lower.includes("fail") || lower.includes("ruin") || lower.includes("disappoint")) {
+        worst.push("Fear of long-term negative consequences.");
+        score += 30;
+    }
+
+    facts.push("This thought exists right now.");
+    facts.push("No final result has happened yet.");
+
+    document.getElementById("facts").innerText = facts.join(" ");
+    document.getElementById("assumptions").innerText = assumptions.join(" ") || "No strong assumptions detected.";
+    document.getElementById("worst").innerText = worst.join(" ") || "No extreme fear detected.";
+    document.getElementById("reality").innerText =
+        "Most situations resolve better than imagined. One moment does not define your future.";
+
+    document.getElementById("meterFill").style.width = Math.min(score, 100) + "%";
+
+    saveThought(text);
+    document.getElementById("thought").value = "";
+}
+
+function saveThought(text) {
+    const entry = {
+        text: text,
+        time: new Date().toLocaleString()
+    };
+
+    thoughts.unshift(entry);
+    localStorage.setItem("unloop_thoughts", JSON.stringify(thoughts));
+    renderHistory();
+}
+
+function renderHistory() {
+    const historyDiv = document.getElementById("history");
+    historyDiv.innerHTML = "";
+
+    thoughts.forEach(t => {
+        const div = document.createElement("div");
+        div.className = "history-item";
+        div.innerHTML = `
+            ${t.text}
+            <div class="time">${t.time}</div>
+        `;
+        historyDiv.appendChild(div);
+    });
+}
+
+renderHistory();
+</script>
+
+</body>
+</html>
